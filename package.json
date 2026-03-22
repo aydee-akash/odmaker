@@ -13,6 +13,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@react-pdf/renderer": "^4.3.2",
     "@types/file-saver": "^2.0.7",
     "@types/node": "^25.5.0",
     "@types/papaparse": "^5.5.2",

@@ -7,13 +7,15 @@ import Preview from "@/components/Preview";
 import { EventDetails, GroupedStudents, StudentRecord } from "@/lib/types";
 import { parseCSV, getExcelSheetNames, parseExcelSheet, groupStudents } from "@/lib/parseData";
 import { generateDocument } from "@/lib/generateDoc";
+import { generatePDF } from "@/lib/generatePDF";
 
 export default function Home() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [groups, setGroups] = useState<GroupedStudents[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
-  const [generating, setGenerating] = useState(false);
+  const [generatingDocx, setGeneratingDocx] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   // Excel sheet selection state
@@ -104,20 +106,35 @@ export default function Home() {
     [excelBuffer, loadSheetData]
   );
 
-  const handleGenerate = useCallback(async () => {
-    if (groups.length === 0 || !eventDetails.eventName || !eventDetails.eventDate) return;
-
-    setGenerating(true);
+  const handleGenerateDocx = useCallback(async () => {
+    if (groups.length === 0 || !eventDetails.eventName.trim() || !eventDetails.eventDate) return;
+    setGeneratingDocx(true);
     try {
       await generateDocument(groups, eventDetails);
-      setToast("Document downloaded successfully!");
+      setToast("DOCX downloaded successfully!");
       setTimeout(() => setToast(null), 3000);
     } catch (err) {
       console.error(err);
-      setToast("Error generating document. Check console for details.");
+      setToast("Error generating DOCX. Check console for details.");
       setTimeout(() => setToast(null), 4000);
     } finally {
-      setGenerating(false);
+      setGeneratingDocx(false);
+    }
+  }, [groups, eventDetails]);
+
+  const handleGeneratePdf = useCallback(async () => {
+    if (groups.length === 0 || !eventDetails.eventName.trim() || !eventDetails.eventDate) return;
+    setGeneratingPdf(true);
+    try {
+      await generatePDF(groups, eventDetails);
+      setToast("PDF downloaded successfully!");
+      setTimeout(() => setToast(null), 3000);
+    } catch (err) {
+      console.error(err);
+      setToast("Error generating PDF. Check console for details.");
+      setTimeout(() => setToast(null), 4000);
+    } finally {
+      setGeneratingPdf(false);
     }
   }, [groups, eventDetails]);
 
@@ -193,41 +210,26 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Generate Button */}
-      <div className="mt-8 text-center">
+      {/* Generate Buttons */}
+      <div className="mt-8 flex justify-center gap-4">
         <button
-          onClick={handleGenerate}
-          disabled={!canGenerate || generating}
+          onClick={handleGenerateDocx}
+          disabled={!canGenerate || generatingDocx}
           className={`
             inline-flex items-center gap-2 px-8 py-3 rounded-xl text-white font-medium text-sm
             transition-all duration-200 shadow-lg
             ${
-              canGenerate && !generating
+              canGenerate && !generatingDocx
                 ? "bg-indigo-500 hover:bg-indigo-600 hover:shadow-indigo-200 cursor-pointer"
                 : "bg-gray-300 cursor-not-allowed shadow-none"
             }
           `}
         >
-          {generating ? (
+          {generatingDocx ? (
             <>
-              <svg
-                className="animate-spin h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-              >
-                <circle
-                  className="opacity-25"
-                  cx="12"
-                  cy="12"
-                  r="10"
-                  stroke="currentColor"
-                  strokeWidth="4"
-                />
-                <path
-                  className="opacity-75"
-                  fill="currentColor"
-                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-                />
+              <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
               Generating...
             </>
@@ -236,7 +238,38 @@ export default function Home() {
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
-              Generate OD List
+              Download DOCX
+            </>
+          )}
+        </button>
+
+        <button
+          onClick={handleGeneratePdf}
+          disabled={!canGenerate || generatingPdf}
+          className={`
+            inline-flex items-center gap-2 px-8 py-3 rounded-xl text-white font-medium text-sm
+            transition-all duration-200 shadow-lg
+            ${
+              canGenerate && !generatingPdf
+                ? "bg-rose-500 hover:bg-rose-600 hover:shadow-rose-200 cursor-pointer"
+                : "bg-gray-300 cursor-not-allowed shadow-none"
+            }
+          `}
+        >
+          {generatingPdf ? (
+            <>
+              <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+              Generating...
+            </>
+          ) : (
+            <>
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+              Download PDF
             </>
           )}
         </button>
